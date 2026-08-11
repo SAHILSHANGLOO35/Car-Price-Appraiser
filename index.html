@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Used Car Price Appraiser — Target Encoding + Regression</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased">
+
+<!-- ============ HEADER ============ -->
+<header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-40">
+  <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-900">
+        <i class="fa-solid fa-car-side text-lg"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight text-white">Used Car Price Appraiser</h1>
+        <p class="text-xs text-slate-400">Target Encoding · Regression · MAE &amp; R²</p>
+      </div>
+    </div>
+    <nav class="hidden md:flex gap-5 text-sm text-slate-300">
+      <a href="#appraiser-section" class="hover:text-emerald-400 transition">Appraiser</a>
+      <a href="#metrics-section" class="hover:text-emerald-400 transition">Evaluation</a>
+      <a href="#encoding-section" class="hover:text-emerald-400 transition">Target Encoding</a>
+      <a href="#python-section" class="hover:text-emerald-400 transition">Python Solution</a>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 pb-20">
+
+  <!-- ============ HERO ============ -->
+  <section id="hero-section" class="py-12 text-center">
+    <span class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full px-3 py-1 mb-4">
+      <i class="fa-solid fa-flask"></i> ML Project · Live In-Browser Demo
+    </span>
+    <h2 class="text-3xl md:text-5xl font-extrabold text-white leading-tight">
+      Estimate vehicle prices from<br class="hidden md:block">
+      <span class="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">specs &amp; condition</span>
+    </h2>
+    <p class="mt-4 max-w-2xl mx-auto text-slate-400">
+      A regression pipeline that tames <strong class="text-slate-200">hundreds of high-cardinality Make / Model / Trim categories</strong>
+      with smoothed target encoding — trained, evaluated (MAE &amp; R²) and served entirely in your browser,
+      mirroring the Pandas + Category&nbsp;Encoders + Scikit-Learn solution below.
+    </p>
+    <div id="dataset-stats" class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto"></div>
+  </section>
+
+  <!-- ============ APPRAISER ============ -->
+  <section id="appraiser-section" class="scroll-mt-24">
+    <div class="grid lg:grid-cols-5 gap-6">
+      <!-- Form -->
+      <div class="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h3 class="text-xl font-bold text-white mb-1"><i class="fa-solid fa-clipboard-list text-emerald-400 mr-2"></i>Vehicle Specification</h3>
+        <p class="text-sm text-slate-400 mb-5">Fill in the details — the fitted model appraises instantly.</p>
+
+        <form id="appraiser-form" class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="input-make" class="form-label">Make</label>
+            <select id="input-make" class="form-input"></select>
+          </div>
+          <div>
+            <label for="input-model" class="form-label">Model</label>
+            <select id="input-model" class="form-input"></select>
+          </div>
+          <div>
+            <label for="input-trim" class="form-label">Trim</label>
+            <select id="input-trim" class="form-input"></select>
+          </div>
+          <div>
+            <label for="input-year" class="form-label">Year <span id="year-value" class="text-emerald-400 font-semibold"></span></label>
+            <input id="input-year" type="range" min="2011" max="2025" value="2020" class="w-full accent-emerald-400 mt-3">
+          </div>
+          <div class="col-span-2">
+            <label for="input-mileage" class="form-label">Mileage <span id="mileage-value" class="text-emerald-400 font-semibold"></span></label>
+            <input id="input-mileage" type="range" min="1000" max="220000" step="1000" value="60000" class="w-full accent-emerald-400 mt-3">
+          </div>
+          <div>
+            <label for="input-condition" class="form-label">Condition</label>
+            <select id="input-condition" class="form-input"></select>
+          </div>
+          <div>
+            <label for="input-fuel" class="form-label">Fuel</label>
+            <select id="input-fuel" class="form-input"></select>
+          </div>
+          <div>
+            <label for="input-transmission" class="form-label">Transmission</label>
+            <select id="input-transmission" class="form-input"></select>
+          </div>
+          <div>
+            <label for="input-owners" class="form-label">Previous Owners</label>
+            <select id="input-owners" class="form-input">
+              <option value="1">1</option><option value="2">2</option>
+              <option value="3">3</option><option value="4">4</option>
+            </select>
+          </div>
+          <div class="col-span-2 flex items-center gap-3 bg-slate-800/60 rounded-lg px-4 py-3">
+            <input id="input-accident" type="checkbox" class="w-4 h-4 accent-rose-400">
+            <label for="input-accident" class="text-sm text-slate-300"><i class="fa-solid fa-car-burst text-rose-400 mr-1"></i> Accident reported on history</label>
+          </div>
+        </form>
+      </div>
+
+      <!-- Result -->
+      <aside class="lg:col-span-2 bg-gradient-to-b from-slate-900 to-slate-900/40 border border-slate-800 rounded-2xl p-6 flex flex-col justify-center" aria-live="polite">
+        <p class="text-xs uppercase tracking-widest text-slate-400 mb-2">Estimated Market Value</p>
+        <p id="price-output" class="text-5xl font-extrabold text-white">—</p>
+        <p id="price-range" class="mt-2 text-sm text-slate-400">—</p>
+        <div class="mt-6 border-t border-slate-800 pt-4">
+          <p class="text-xs uppercase tracking-widest text-slate-400 mb-3">How the encoder sees this car</p>
+          <div id="encoding-breakdown" class="space-y-2 text-sm"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ METRICS ============ -->
+  <section id="metrics-section" class="mt-16 scroll-mt-24">
+    <h3 class="text-2xl font-bold text-white mb-1"><i class="fa-solid fa-chart-line text-cyan-400 mr-2"></i>Model Evaluation</h3>
+    <p class="text-sm text-slate-400 mb-6">Hold-out test set (20% split, seeded). Baseline = always predict the mean training price.</p>
+    <div id="metric-cards" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"></div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <figure class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <figcaption class="font-semibold text-white mb-3">Predicted vs. Actual price (test set)</figcaption>
+        <div style="height:340px"><canvas id="scatter-chart" aria-label="Scatter plot of predicted versus actual prices"></canvas></div>
+      </figure>
+      <figure class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <figcaption class="font-semibold text-white mb-3">Prediction error distribution</figcaption>
+        <div style="height:340px"><canvas id="error-chart" aria-label="Histogram of prediction errors"></canvas></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ TARGET ENCODING EXPLAINER ============ -->
+  <section id="encoding-section" class="mt-16 scroll-mt-24">
+    <h3 class="text-2xl font-bold text-white mb-1"><i class="fa-solid fa-shuffle text-amber-400 mr-2"></i>The Stretch: High-Cardinality Categoricals</h3>
+    <p class="text-sm text-slate-400 mb-6 max-w-3xl">
+      One-hot encoding hundreds of (Make, Model, Trim) combinations would create a huge sparse matrix and overfit rare categories.
+      <strong class="text-slate-200">Smoothed target encoding</strong> replaces each category with a blend of its mean price and the global mean —
+      rare categories shrink toward the global mean, unseen ones fall back to it.
+    </p>
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-6 overflow-x-auto">
+      <p class="font-mono text-sm text-emerald-300 whitespace-nowrap">
+        enc(category) = (n · mean<sub>category</sub> + m · mean<sub>global</sub>) / (n + m)
+        <span class="text-slate-500 ml-3">// n = category count, m = smoothing</span>
+      </p>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-6">
+      <figure class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <figcaption class="font-semibold text-white mb-3">Learned encoding by Make (mean log-price)</figcaption>
+        <div style="height:420px"><canvas id="encoding-chart" aria-label="Bar chart of target encoding values per make"></canvas></div>
+      </figure>
+      <figure class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <figcaption class="font-semibold text-white mb-3">Model coefficients (standardized features)</figcaption>
+        <div style="height:420px"><canvas id="weights-chart" aria-label="Bar chart of regression coefficients"></canvas></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ PYTHON SOLUTION ============ -->
+  <section id="python-section" class="mt-16 scroll-mt-24">
+    <h3 class="text-2xl font-bold text-white mb-1"><i class="fa-brands fa-python text-sky-400 mr-2"></i>The Python Solution</h3>
+    <p class="text-sm text-slate-400 mb-6 max-w-3xl">
+      The reference implementation with the required stack — <strong class="text-slate-200">Pandas, Category Encoders (TargetEncoder), Scikit-Learn</strong>.
+      Copy it into a notebook and point it at any used-car CSV (e.g. the Craigslist / CarDekho datasets on Kaggle).
+    </p>
+    <div class="relative bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-800 bg-slate-900/80">
+        <span class="font-mono text-xs text-slate-400">car_price_appraiser.py</span>
+        <button id="copy-code-btn" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-md px-3 py-1.5 transition">
+          <i class="fa-regular fa-copy mr-1"></i>Copy
+        </button>
+      </div>
+      <pre id="python-code" class="p-5 overflow-x-auto text-sm leading-relaxed font-mono text-slate-300"><code># ============================================================
+# Used Car Price Appraiser
+# Stack: Pandas · Category Encoders (Target Encoding) · Scikit-Learn
+# Metrics: MAE, R²  |  Stretch: high-cardinality Make/Model/Trim
+# ============================================================
+# pip install pandas category_encoders scikit-learn
+
+import numpy as np
+import pandas as pd
+import category_encoders as ce
+
+from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.pipeline import Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import Ridge
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.metrics import mean_absolute_error, r2_score
+
+RANDOM_STATE = 42
+
+# ------------------------------------------------------------
+# 1. Load &amp; clean
+# ------------------------------------------------------------
+df = pd.read_csv("used_cars.csv")
+
+# Basic hygiene: drop rows without a target, clip absurd values
+df = df.dropna(subset=["price"])
+df = df[df["price"].between(1_000, 250_000)]
+df = df[df["mileage"].between(0, 400_000)]
+
+df["age"] = 2026 - df["year"]
+df["log_mileage"] = np.log1p(df["mileage"])
+df["accident"] = df["accident"].astype(int)
+
+# The stretch: hundreds of unique values here ↓
+for col in ["make", "model", "trim"]:
+    df[col] = df[col].str.strip().str.title()
+print(df[["make", "model", "trim"]].nunique())   # e.g. 40 / 480 / 900+
+
+# Interaction keys — a trim only means something within a model
+df["make_model"] = df["make"] + "_" + df["model"]
+df["model_trim"] = df["model"] + "_" + df["trim"]
+
+TARGET = "price"
+CAT_COLS = ["make", "make_model", "model_trim",
+            "condition", "fuel", "transmission"]
+NUM_COLS = ["age", "mileage", "log_mileage", "accident", "owners"]
+
+X = df[CAT_COLS + NUM_COLS]
+y = np.log(df[TARGET])          # log-target: prices are multiplicative
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=RANDOM_STATE
+)
+
+# ------------------------------------------------------------
+# 2. Pipeline: TargetEncoder -> Scaler -> Ridge
+#    TargetEncoder is fit INSIDE the pipeline, so encodings are
+#    learned only from training folds — no target leakage.
+# ------------------------------------------------------------
+preprocess = ColumnTransformer([
+    ("target_enc",
+     ce.TargetEncoder(cols=CAT_COLS, smoothing=10.0, min_samples_leaf=5),
+     CAT_COLS),
+    ("num", "passthrough", NUM_COLS),
+])
+
+ridge_pipe = Pipeline([
+    ("prep", preprocess),
+    ("scale", StandardScaler()),
+    ("model", Ridge(alpha=2.0)),
+])
+
+ridge_pipe.fit(X_train, y_train)
+
+def evaluate(pipe, name):
+    pred_log = pipe.predict(X_test)
+    pred = np.exp(pred_log)          # back to dollars
+    actual = np.exp(y_test)
+    print(f"{name:26s}  MAE = ${mean_absolute_error(actual, pred):8,.0f}"
+          f"   R² = {r2_score(actual, pred):.3f}")
+
+evaluate(ridge_pipe, "Ridge + TargetEncoder")
+
+# ------------------------------------------------------------
+# 3. Stronger model: gradient boosting on the same encodings
+# ------------------------------------------------------------
+gbm_pipe = Pipeline([
+    ("prep", preprocess),
+    ("model", HistGradientBoostingRegressor(
+        max_iter=500, learning_rate=0.06,
+        max_depth=None, random_state=RANDOM_STATE)),
+])
+gbm_pipe.fit(X_train, y_train)
+evaluate(gbm_pipe, "HistGradientBoosting + TE")
+
+# Cross-validated sanity check (encoder refit per fold => leak-free)
+cv_mae = -cross_val_score(gbm_pipe, X_train, y_train, cv=5,
+                          scoring="neg_mean_absolute_error")
+print(f"5-fold CV MAE (log-space): {cv_mae.mean():.4f} ± {cv_mae.std():.4f}")
+
+# ------------------------------------------------------------
+# 4. Appraise a single vehicle
+# ------------------------------------------------------------
+car = pd.DataFrame([{
+    "make": "Toyota", "make_model": "Toyota_Camry",
+    "model_trim": "Camry_Se", "condition": "Good",
+    "fuel": "Gasoline", "transmission": "Automatic",
+    "age": 6, "mileage": 72_000,
+    "log_mileage": np.log1p(72_000), "accident": 0, "owners": 2,
+}])
+print(f"Appraised value: ${np.exp(gbm_pipe.predict(car))[0]:,.0f}")
+
+# ------------------------------------------------------------
+# Key lessons (the stretch):
+# * One-hot on 900+ trims => sparse blow-up + overfit rare levels.
+#   TargetEncoder gives ONE dense, informative column per feature.
+# * smoothing / min_samples_leaf shrink rare categories toward the
+#   global mean — the bias/variance dial for high cardinality.
+# * ALWAYS fit the encoder inside the CV pipeline; fitting it on
+#   the full data leaks the target and inflates your R².
+# * Unseen categories at inference fall back to the global mean.
+# ============================================================</code></pre>
+    </div>
+  </section>
+
+</main>
+
+<footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+  Used Car Price Appraiser · Educational ML project · Synthetic data generated in-browser, seeded for reproducibility
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/model.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
